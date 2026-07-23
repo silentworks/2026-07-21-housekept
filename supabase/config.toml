@@ -1,0 +1,21 @@
+[api]
+port = 55321
+
+[db]
+driver = "pglite"
+url = "supabase/.temp/data"
+
+[db.migrations]
+schema_paths = [ "./schemas/schema.sql" ]
+
+[db.seed]
+sql_paths = [ "./seed.sql" ]
+
+[auth]
+enabled = true
+jwt_secret = "dev-secret-change-me"
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_confirmations = false
