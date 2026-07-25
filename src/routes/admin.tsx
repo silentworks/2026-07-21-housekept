@@ -8,6 +8,7 @@ import { useState } from "react";
 import { cleaningScheduleCollection, peopleCollection } from "#/db-collections";
 import { logout, requireSession } from "#/lib/auth";
 import { usePeople, useWeekSchedule, utcMonday } from "#/lib/schedule";
+import { useOnline } from "#/lib/use-online";
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
 	const router = useRouter();
+	const isOnline = useOnline();
 	const { data: people = [], isLoading: peopleLoading } = usePeople();
 	const { days: schedule, isLoading: scheduleLoading } = useWeekSchedule(
 		utcMonday(),
@@ -38,6 +40,11 @@ function AdminPage() {
 	const [editName, setEditName] = useState("");
 
 	const handleSwap = async () => {
+		if (!isOnline) {
+			setMessage("You're offline — swapping days requires a connection.");
+			return;
+		}
+
 		if (!date1 || !date2) {
 			setMessage("Please select both dates");
 			return;
@@ -93,6 +100,11 @@ function AdminPage() {
 	};
 
 	const saveName = async (id: string) => {
+		if (!isOnline) {
+			setMessage("You're offline — renaming requires a connection.");
+			return;
+		}
+
 		try {
 			const tx = peopleCollection.update(id, (draft) => {
 				draft.name = editName.trim();
@@ -145,6 +157,13 @@ function AdminPage() {
 					</div>
 				</div>
 
+				{!isOnline && (
+					<p className="mb-4 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-800">
+						You're offline. Sign-in stays active, but swaps and renames need a
+						connection.
+					</p>
+				)}
+
 				<div className="mb-8 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 					<h2 className="mb-4 text-lg font-semibold text-gray-900">
 						Swap Days
@@ -185,7 +204,7 @@ function AdminPage() {
 					<button
 						type="button"
 						onClick={handleSwap}
-						disabled={swapLoading}
+						disabled={swapLoading || !isOnline}
 						className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
 					>
 						{swapLoading ? "Swapping..." : "Swap"}
@@ -219,7 +238,8 @@ function AdminPage() {
 										<button
 											type="button"
 											onClick={() => saveName(person.id)}
-											className="rounded bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+											disabled={!isOnline}
+											className="rounded bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
 										>
 											Save
 										</button>
@@ -239,7 +259,8 @@ function AdminPage() {
 										<button
 											type="button"
 											onClick={() => startEdit(person)}
-											className="text-xs text-blue-600 underline hover:text-blue-800"
+											disabled={!isOnline}
+											className="text-xs text-blue-600 underline hover:text-blue-800 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
 										>
 											Edit
 										</button>

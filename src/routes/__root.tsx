@@ -4,6 +4,7 @@ import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
+import { useOnline } from "../lib/use-online";
 
 interface MyRouterContext {
 	queryClient: QueryClient;
@@ -20,8 +21,15 @@ function ClientOnly({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+	const isOnline = useOnline();
+
 	return (
 		<>
+			{!isOnline && (
+				<div className="bg-yellow-100 px-4 py-2 text-center text-sm font-medium text-yellow-800">
+					You're offline — showing the last synced schedule.
+				</div>
+			)}
 			<Outlet />
 			<ClientOnly>
 				<TanStackDevtools
